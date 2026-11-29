@@ -51,3 +51,11 @@ Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.1" no fim d
 Se voce ja tinha instalado: rode instalar.bat de novo (ele sobrescreve), feche e abra o After Effects.
 Se aparecer erro do "av": clique em "Instalar dependencias" no painel.
 Se o Python 3.15 der erro na instalacao, use o Python 3.12 e escreva "py -3.12" no campo Python.
+
+SE O PAINEL NAO MUDOU DEPOIS DE ATUALIZAR
+- Extraia o zip INTEIRO (nao rode o instalar.bat de dentro do zip) e feche o After Effects.
+- O instalar.bat agora apaga qualquer copia antiga (mesmo com outro nome de pasta) em:
+    %APPDATA%\Adobe\CEP\extensions
+    C:\Program Files (x86)\Common Files\Adobe\CEP\extensions
+    C:\Program Files\Common Files\Adobe\CEP\extensions
+  e mostra no fim a versao instalada. No painel, o numero da versao fica no topo (v2.1).

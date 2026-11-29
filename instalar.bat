@@ -3,6 +3,7 @@ setlocal
 set "SRC=%~dp0AutoLegendas"
 set "D1=%ProgramFiles(x86)%\Common Files\Adobe\CEP\extensions\AutoLegendas"
 set "D2=%APPDATA%\Adobe\CEP\extensions\AutoLegendas"
+set "D3=%ProgramFiles%\Common Files\Adobe\CEP\extensions\AutoLegendas"
 
 rem Pede permissao de administrador sozinho
 net session >nul 2>&1
@@ -28,26 +29,47 @@ if not errorlevel 1 (
 rem Libera extensoes sem assinatura digital (CSXS 9 ate 14)
 for %%v in (9 10 11 12 13 14) do reg add "HKCU\Software\Adobe\CSXS.%%v" /v PlayerDebugMode /t REG_SZ /d 1 /f >nul 2>&1
 
-rem Remove versoes antigas e instala nas duas pastas
-if exist "%D2%" rmdir /s /q "%D2%"
+rem Apaga QUALQUER copia antiga da extensao (mesmo com outro nome de pasta), senao o After Effects pode abrir a velha
+call :limpar "%APPDATA%\Adobe\CEP\extensions"
+call :limpar "%ProgramFiles(x86)%\Common Files\Adobe\CEP\extensions"
+call :limpar "%ProgramFiles%\Common Files\Adobe\CEP\extensions"
+
+rem Instala a versao nova
 xcopy "%SRC%" "%D2%\" /e /i /y >nul
 echo Instalado em: %D2%
-
-if exist "%D1%" rmdir /s /q "%D1%"
 xcopy "%SRC%" "%D1%\" /e /i /y >nul
 echo Instalado em: %D1%
 
-goto done
+rem Limpa o cache do painel
+if exist "%TEMP%\cep_cache" rmdir /s /q "%TEMP%\cep_cache" >nul 2>&1
+if exist "%LOCALAPPDATA%\Temp\cep_cache" rmdir /s /q "%LOCALAPPDATA%\Temp\cep_cache" >nul 2>&1
 
-:nosrc
-echo Nao achei a pasta AutoLegendas ao lado deste arquivo.
-pause
-exit /b 1
-
-:done
+echo.
+echo Versao instalada:
+findstr /c:"class=\"ver\"" "%D2%\index.html"
 echo.
 echo Pronto! Abra o After Effects.
 echo Menu Window ^> Extensions ^> Auto Legendas
-echo No fim do painel deve aparecer: Auto Legendas v2.1
+echo No topo do painel deve aparecer a versao (v2.1) e o visual novo.
 echo.
 pause
+exit /b 0
+
+:limpar
+if not exist "%~1" exit /b 0
+for /d %%d in ("%~1\*") do (
+    if exist "%%d\CSXS\manifest.xml" (
+        findstr /m /c:"com.autolegendas.panel" "%%d\CSXS\manifest.xml" >nul 2>&1
+        if not errorlevel 1 (
+            echo Removendo copia antiga: %%d
+            rmdir /s /q "%%d"
+        )
+    )
+)
+exit /b 0
+
+:nosrc
+echo Nao achei a pasta AutoLegendas ao lado deste arquivo.
+echo Extraia o zip inteiro antes de rodar o instalar.bat.
+pause
+exit /b 1
