@@ -73,6 +73,7 @@
     }
     function rgbCss(c) { return 'rgb(' + c.join(',') + ')'; }
     function applyTheme() {
+        return; // paleta fixa (definida no CSS)
         var env = null;
         try { env = cs.getHostEnvironment(); } catch (e) { env = null; }
         var c = env && env.appSkinInfo && env.appSkinInfo.panelBackgroundColor &&
@@ -558,7 +559,7 @@
         syncNumbers();
         onChange();
     }
-    // na primeira vez que a v2.0 abre, ja aplica o visual (so uma vez; depois vale o que voce escolher)
+    // na primeira vez que a v2.1 abre, ja aplica o visual (so uma vez; depois vale o que voce escolher)
     function migrateLook() {
         try {
             if (!localStorage.getItem('autolegendas.look18')) {
