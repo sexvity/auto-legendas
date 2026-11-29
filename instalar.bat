@@ -36,9 +36,9 @@ call :limpar "%ProgramFiles%\Common Files\Adobe\CEP\extensions"
 
 rem Instala a versao nova
 xcopy "%SRC%" "%D2%\" /e /i /y >nul
-echo Instalado em: %D2%
+if errorlevel 1 (echo [ERRO] Nao consegui copiar para: %D2%) else echo Instalado em: %D2%
 xcopy "%SRC%" "%D1%\" /e /i /y >nul
-echo Instalado em: %D1%
+if errorlevel 1 (echo [ERRO] Nao consegui copiar para: %D1%) else echo Instalado em: %D1%
 
 rem Limpa o cache do painel
 if exist "%TEMP%\cep_cache" rmdir /s /q "%TEMP%\cep_cache" >nul 2>&1
@@ -50,7 +50,7 @@ findstr /c:"class=\"ver\"" "%D2%\index.html"
 echo.
 echo Pronto! Abra o After Effects.
 echo Menu Window ^> Extensions ^> Auto Legendas
-echo No topo do painel deve aparecer a versao (v2.1) e o visual novo.
+echo No topo do painel deve aparecer a versao (v2.2) e o visual novo.
 echo.
 pause
 exit /b 0

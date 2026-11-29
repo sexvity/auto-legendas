@@ -20,7 +20,8 @@
     var FIELDS = ['model', 'lang', 'device', 'vad', 'python', 'mode', 'maxLines', 'maxWords', 'maxChars',
         'pause', 'punct', 'font', 'size', 'color', 'upper', 'stroke', 'strokeColor', 'strokeW',
         'shadow', 'shadowColor', 'shadowOp', 'shadowDist', 'shadowSoft', 'shadowAngle', 'box', 'boxColor',
-        'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockMs'];
+        'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockMs',
+        'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance'];
     var busy = false;
     var busyPrefix = '';
     var statusKind = '';
@@ -487,6 +488,7 @@
         document.body.setAttribute('data-shadow', getVal('shadow') ? 'on' : 'off');
         document.body.setAttribute('data-box', getVal('box') ? 'on' : 'off');
         document.body.setAttribute('data-block', getVal('block') ? 'on' : 'off');
+        document.body.setAttribute('data-adj', getVal('adj') ? 'on' : 'off');
         $('lblChars').textContent = chunks ? 'Caracteres por bloco' : 'Caracteres por linha';
         var lines = parseInt(getVal('maxLines'), 10) || 2;
         $('modeNote').textContent = chunks
@@ -559,7 +561,7 @@
         syncNumbers();
         onChange();
     }
-    // na primeira vez que a v2.1 abre, ja aplica o visual (so uma vez; depois vale o que voce escolher)
+    // na primeira vez que a v2.2 abre, ja aplica o visual (so uma vez; depois vale o que voce escolher)
     function migrateLook() {
         try {
             if (!localStorage.getItem('autolegendas.look18')) {
@@ -594,7 +596,12 @@
             blockColor: hexToRgb(getVal('blockColor')),
             blockChance: clampInt(num('blockChance', 60), 0, 100),
             blockDist: clampInt(parseInt(getVal('blockDist'), 10) || 0, 0, 3),
-            blockMs: clampInt(num('blockMs', 120), 20, 1000)
+            blockMs: clampInt(num('blockMs', 120), 20, 1000),
+            adj: getVal('adj'),
+            adjOrient: parseInt(getVal('adjOrient'), 10) === 1 ? 1 : 0,
+            adjSide: clampInt(parseInt(getVal('adjSide'), 10) || 0, 0, 2),
+            adjFps: clampInt(num('adjFps', 12), 1, 60),
+            adjChance: clampInt(num('adjChance', 100), 0, 100)
         };
     }
 
@@ -672,6 +679,7 @@
             var n = parseInt(p[1], 10) || 0;
             var noShadow = parseInt(p[2], 10) || 0;
             var nBlocks = parseInt(p[3], 10) || 0;
+            var nAdj = parseInt(p[4], 10) || 0;
             if (n === 0) {
                 setStatus('Nenhuma legenda foi criada. A composição pode ser mais curta que a fala.', 'err');
             } else if (noShadow > 0) {
@@ -679,7 +687,8 @@
                     ' (o efeito Drop Shadow não respondeu). Aplique o efeito nelas manualmente.', 'err');
             } else {
                 setStatus('✓ ' + n + (n === 1 ? ' legenda criada.' : ' legendas criadas.') +
-                    (getVal('block') ? ' Bloco branco em ' + nBlocks + '.' : ''), 'ok');
+                    (getVal('block') ? ' Bloco branco em ' + nBlocks + '.' : '') +
+                    (getVal('adj') ? ' Adjustment layer em ' + nAdj + '.' : ''), 'ok');
             }
         }).catch(function (e) {
             setStatus(friendly(e), 'err');

@@ -292,6 +292,47 @@ function AL_addBlock(comp, tl, r, ax, ay, px, py, t0, t1, o, label) {
     bk.moveBefore(tl);   // por cima do texto
 }
 
+// ---------- adjustment layer (Posterize Time) cobrindo so metade do texto ----------
+// o.adjOrient: 0 = divide na vertical (metade esquerda/direita), 1 = divide na horizontal (metade de cima/de baixo)
+// side: 0 = primeira metade (esquerda/cima), 1 = segunda (direita/baixo)
+function AL_addAdjust(comp, tl, r, ax, ay, px, py, t0, t1, o, label) {
+    var w = r.width;
+    var h = r.height;
+    var cx = px + (r.left + r.width / 2 - ax);
+    var cy = py + (r.top + r.height / 2 - ay);
+    var m = o.size * 0.5;   // folga para pegar contorno e sombra
+    var side = o.adjSide;
+    if (side === 2) {
+        side = Math.random() < 0.5 ? 0 : 1;
+    }
+    var x1 = cx - w / 2 - m, x2 = cx + w / 2 + m, y1 = cy - h / 2 - m, y2 = cy + h / 2 + m;
+    if (o.adjOrient === 0) {
+        if (side === 0) { x2 = cx; } else { x1 = cx; }
+    } else {
+        if (side === 0) { y2 = cy; } else { y1 = cy; }
+    }
+    var adj = comp.layers.addSolid([1, 1, 1], "Ajuste: " + label, comp.width, comp.height, comp.pixelAspect, Math.max(0.1, t1 - t0));
+    adj.adjustmentLayer = true;
+    adj.startTime = t0;
+    adj.inPoint = t0;
+    adj.outPoint = t1;
+    // mascara retangular
+    var mk = adj.property("ADBE Mask Parade").addProperty("ADBE Mask Atom");
+    var sh = new Shape();
+    sh.vertices = [[x1, y1], [x2, y1], [x2, y2], [x1, y2]];
+    sh.inTangents = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    sh.outTangents = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    sh.closed = true;
+    mk.property("ADBE Mask Shape").setValue(sh);
+    // Posterize Time
+    var fx = adj.property("ADBE Effect Parade").addProperty("ADBE Posterize Time");
+    var pr = AL_fxProp(fx, "ADBE Posterize Time-0001", "Frame Rate", 1);
+    if (pr) {
+        pr.setValue(o.adjFps);
+    }
+    adj.moveBefore(tl);
+}
+
 // chance do bloco aparecer numa legenda: x = 0 (inicio) ... 1 (fim) do video
 // dist: 0 uniforme, 1 mais no comeco, 2 mais no meio, 3 mais no fim
 function AL_blockChance(o, x) {
@@ -309,7 +350,7 @@ function AL_blockChance(o, x) {
 // ---------- 4) cria uma legenda ----------
 // a, b: tempo do arquivo -> tempo da composicao ativa (T = a + b * s)
 // devolve 0 (pulada), 1 (criada) ou 2 (criada, mas a sombra nao foi aplicada)
-function AL_createCaption(comp, cap, o, a, b, withBlock) {
+function AL_createCaption(comp, cap, o, a, b, withBlock, withAdj) {
     var tStart = a + cap.s * b;
     var tEnd = Math.min(a + cap.e * b, comp.duration);
     if (tStart < 0) {
@@ -409,6 +450,9 @@ function AL_createCaption(comp, cap, o, a, b, withBlock) {
     if (withBlock && bd > 0) {
         AL_addBlock(comp, tl, r, ax, ay, px, py, tStart, tText, o, oneLine);
     }
+    if (withAdj) {
+        AL_addAdjust(comp, tl, r, ax, ay, px, py, tText, tEnd, o, oneLine);
+    }
 
     AL_animateIn(tl, o.anim, [px, py]);
     if (bl) {
@@ -462,15 +506,20 @@ function AL_create(tsvPath, o, a, b) {
         var feitas = 0;
         var semSombra = 0;
         var blocos = 0;
-        var c, res, x, com;
+        var ajustes = 0;
+        var c, res, x, com, adjOn;
         for (c = 0; c < caps.length; c++) {
             x = caps.length > 1 ? c / (caps.length - 1) : 0;
             com = !!o.block && Math.random() < AL_blockChance(o, x);
-            res = AL_createCaption(comp, caps[c], o, a, b, com);
+            adjOn = !!o.adj && Math.random() < (o.adjChance / 100);
+            res = AL_createCaption(comp, caps[c], o, a, b, com, adjOn);
             if (res > 0) {
                 feitas++;
                 if (com) {
                     blocos++;
+                }
+                if (adjOn) {
+                    ajustes++;
                 }
             }
             if (res === 2) {
@@ -479,7 +528,7 @@ function AL_create(tsvPath, o, a, b) {
         }
         app.endUndoGroup();
         opened = false;
-        return "OK|" + feitas + "|" + semSombra + "|" + blocos;
+        return "OK|" + feitas + "|" + semSombra + "|" + blocos + "|" + ajustes;
     } catch (e) {
         if (opened) {
             try { app.endUndoGroup(); } catch (x) {}

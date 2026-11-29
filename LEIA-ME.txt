@@ -31,6 +31,12 @@ USAR
 - Nao usa API nem internet (so para baixar o modelo na 1a vez).
 - Com musica alta: desmarque "Filtrar silencio" e use o modelo medium.
 
+NOVIDADES v2.2
+- Adjustment layer com Posterize Time (Estilo > "Adjustment layer"): cobre so METADE do texto
+  (Vertical = esquerda/direita, Horizontal = cima/baixo), escolha qual metade (ou aleatorio),
+  os fps do Posterize Time (padrao 12) e a chance de aparecer.
+- Visual em preto e cinza.
+
 NOVIDADES v2.1
 - Visual novo: fundo azul-escuro, cantos bem arredondados, botoes em pilula e etiquetas
   coloridas nos titulos (inspirado no design de referencia).
@@ -46,8 +52,8 @@ NOVIDADES v2.0
   Precisa clicar em "Instalar dependencias" (instala o argostranslate) e de internet
   so na 1a vez de cada idioma (baixa um pacote pequeno de traducao).
 
-ATUALIZAR (v2.1)
-Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.1" no fim do painel.
+ATUALIZAR (v2.2)
+Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.2" no fim do painel.
 Se voce ja tinha instalado: rode instalar.bat de novo (ele sobrescreve), feche e abra o After Effects.
 Se aparecer erro do "av": clique em "Instalar dependencias" no painel.
 Se o Python 3.15 der erro na instalacao, use o Python 3.12 e escreva "py -3.12" no campo Python.
@@ -59,3 +65,8 @@ SE O PAINEL NAO MUDOU DEPOIS DE ATUALIZAR
     C:\Program Files (x86)\Common Files\Adobe\CEP\extensions
     C:\Program Files\Common Files\Adobe\CEP\extensions
   e mostra no fim a versao instalada. No painel, o numero da versao fica no topo (v2.1).
+
+INSTALACAO MANUAL (se o instalar.bat nao funcionar)
+Copie a pasta AutoLegendas inteira para:
+    C:\Program Files (x86)\Common Files\Adobe\CEP\extensions
+(apague antes qualquer pasta antiga de Auto Legendas dessa pasta). Abra o After Effects de novo.
