@@ -31,6 +31,10 @@ USAR
 - Nao usa API nem internet (so para baixar o modelo na 1a vez).
 - Com musica alta: desmarque "Filtrar silencio" e use o modelo medium.
 
+NOVIDADES v2.4
+- A adjustment layer agora PIXELIZA a metade coberta do texto (efeito Mosaic, tamanho do pixel
+  configuravel) alem do Posterize Time. Da para desligar o Mosaic.
+
 NOVIDADES v2.3
 - Todas as configuracoes (inclusive a ultima fonte usada) ficam salvas e voltam iguais quando
   voce abre o After Effects de novo. Ficam em %APPDATA%\AutoLegendas\config.json.
@@ -57,8 +61,8 @@ NOVIDADES v2.0
   Precisa clicar em "Instalar dependencias" (instala o argostranslate) e de internet
   so na 1a vez de cada idioma (baixa um pacote pequeno de traducao).
 
-ATUALIZAR (v2.3)
-Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.3" no fim do painel.
+ATUALIZAR (v2.4)
+Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.4" no fim do painel.
 Se voce ja tinha instalado: rode instalar.bat de novo (ele sobrescreve), feche e abra o After Effects.
 Se aparecer erro do "av": clique em "Instalar dependencias" no painel.
 Se o Python 3.15 der erro na instalacao, use o Python 3.12 e escreva "py -3.12" no campo Python.

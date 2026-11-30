@@ -300,7 +300,7 @@ function AL_addAdjust(comp, tl, r, ax, ay, px, py, t0, t1, o, label) {
     var h = r.height;
     var cx = px + (r.left + r.width / 2 - ax);
     var cy = py + (r.top + r.height / 2 - ay);
-    var m = o.size * 0.5;   // folga para pegar contorno e sombra
+    var m = o.size * 0.25;  // folga para pegar contorno e sombra
     var side = o.adjSide;
     if (side === 2) {
         side = Math.random() < 0.5 ? 0 : 1;
@@ -325,10 +325,28 @@ function AL_addAdjust(comp, tl, r, ax, ay, px, py, t0, t1, o, label) {
     sh.closed = true;
     mk.property("ADBE Mask Shape").setValue(sh);
     // Posterize Time
-    var fx = adj.property("ADBE Effect Parade").addProperty("ADBE Posterize Time");
-    var pr = AL_fxProp(fx, "ADBE Posterize Time-0001", "Frame Rate", 1);
-    if (pr) {
-        pr.setValue(o.adjFps);
+    var par = adj.property("ADBE Effect Parade");
+    try {
+        var fx = par.addProperty("ADBE Posterize Time");
+        var pr = AL_fxProp(fx, "ADBE Posterize Time-0001", "Frame Rate", 1);
+        if (pr) {
+            pr.setValue(o.adjFps);
+        }
+    } catch (ePt) { /* segue sem o Posterize Time */ }
+    // Mosaic: pixeliza so a metade coberta pela mascara
+    if (o.adjMosaic) {
+        try {
+            var mo = par.addProperty("ADBE Mosaic");
+            var px = Math.max(1, o.adjPx);
+            var hb = Math.min(1000, Math.max(1, Math.round(comp.width / px)));
+            var vb = Math.min(1000, Math.max(1, Math.round(comp.height / px)));
+            var ph = AL_fxProp(mo, "ADBE Mosaic-0001", "Horizontal Blocks", 1);
+            var pv = AL_fxProp(mo, "ADBE Mosaic-0002", "Vertical Blocks", 2);
+            var ps = AL_fxProp(mo, "ADBE Mosaic-0003", "Sharp Colors", 3);
+            if (ph) { ph.setValue(hb); }
+            if (pv) { pv.setValue(vb); }
+            if (ps) { ps.setValue(1); }
+        } catch (eMo) { /* segue sem o Mosaic */ }
     }
     adj.moveBefore(tl);
 }

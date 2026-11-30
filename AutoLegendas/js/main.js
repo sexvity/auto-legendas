@@ -21,7 +21,7 @@
         'pause', 'punct', 'font', 'size', 'color', 'upper', 'stroke', 'strokeColor', 'strokeW',
         'shadow', 'shadowColor', 'shadowOp', 'shadowDist', 'shadowSoft', 'shadowAngle', 'box', 'boxColor',
         'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockFrames',
-        'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance'];
+        'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance', 'adjMosaic', 'adjPx'];
     var busy = false;
     var busyPrefix = '';
     var statusKind = '';
@@ -637,7 +637,9 @@
             adjOrient: parseInt(getVal('adjOrient'), 10) === 1 ? 1 : 0,
             adjSide: clampInt(parseInt(getVal('adjSide'), 10) || 0, 0, 2),
             adjFps: clampInt(num('adjFps', 12), 1, 60),
-            adjChance: clampInt(num('adjChance', 100), 0, 100)
+            adjChance: clampInt(num('adjChance', 100), 0, 100),
+            adjMosaic: getVal('adjMosaic'),
+            adjPx: clampInt(num('adjPx', 8), 1, 200)
         };
     }
 

@@ -184,7 +184,7 @@
 <div id="app">
 
   <header class="top">
-    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.3</span></div>
+    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.4</span></div>
     <button id="btnGenerate" class="primary"><span class="spinner"></span><span id="btnLabel">Gerar legendas</span></button>
     <div class="progress"><i></i></div>
     <div id="status" class="status">Selecione na timeline a camada com a fala (vídeo, áudio ou pre-comp) e clique em Gerar.</div>
@@ -320,6 +320,11 @@
               <option value="0">Esquerda / cima</option>
               <option value="2">Aleatório</option>
             </select></div>
+          <div class="f only-adj"><label for="adjMosaic">Pixelar a metade (Mosaic)</label>
+            <div class="row2"><label class="sw"><input type="checkbox" id="adjMosaic" checked><span class="track"></span></label></div></div>
+          <div class="f only-adj"><label for="adjPx">Tamanho do pixel (px)</label>
+            <div class="rangebox"><input type="range" id="adjPx" min="2" max="60" step="1" value="8">
+              <input type="number" data-for="adjPx"></div></div>
           <div class="f only-adj"><label for="adjFps">Posterize Time (fps)</label>
             <div class="rangebox"><input type="range" id="adjFps" min="1" max="30" step="1" value="12">
               <input type="number" data-for="adjFps"></div></div>
@@ -327,7 +332,7 @@
             <div class="rangebox"><input type="range" id="adjChance" min="0" max="100" step="5" value="100">
               <input type="number" data-for="adjChance"></div></div>
           <div class="f stack only-adj"><span class="hint">Cria uma adjustment layer sobre o texto com máscara cobrindo só metade dele
-            (Vertical = esquerda/direita, Horizontal = cima/baixo) e o efeito Posterize Time.</span></div>
+            (Vertical = esquerda/direita, Horizontal = cima/baixo) com Mosaic (pixelização) e Posterize Time.</span></div>
         </div>
       </details>
 
