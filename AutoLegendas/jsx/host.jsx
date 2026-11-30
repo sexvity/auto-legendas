@@ -406,7 +406,7 @@ function AL_createCaption(comp, cap, o, a, b, withBlock, withAdj) {
     // bloco branco: aparece primeiro, o texto entra quando ele some
     var bd = 0;
     if (withBlock) {
-        bd = Math.min(Math.max(o.blockMs, 20) / 1000, (tEnd - tStart) * 0.4);
+        bd = Math.min(Math.max(o.blockFrames, 1) * comp.frameDuration, (tEnd - tStart) * 0.4);
     }
     var tText = tStart + bd;
     tl.startTime = tStart;

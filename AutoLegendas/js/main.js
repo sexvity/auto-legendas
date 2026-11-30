@@ -20,7 +20,7 @@
     var FIELDS = ['model', 'lang', 'device', 'vad', 'python', 'mode', 'maxLines', 'maxWords', 'maxChars',
         'pause', 'punct', 'font', 'size', 'color', 'upper', 'stroke', 'strokeColor', 'strokeW',
         'shadow', 'shadowColor', 'shadowOp', 'shadowDist', 'shadowSoft', 'shadowAngle', 'box', 'boxColor',
-        'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockMs',
+        'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockFrames',
         'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance'];
     var busy = false;
     var busyPrefix = '';
@@ -93,16 +93,56 @@
     }
 
     // ---------- configuracoes salvas ----------
-    function save() {
+    // as configuracoes ficam num arquivo (%APPDATA%\\AutoLegendas\\config.json) e tambem no localStorage:
+    // assim continuam iguais depois de fechar o After Effects, mesmo se o cache do painel for limpo
+    var cfgFile = null;
+    var saveTimer = null;
+    var openState = {};
+    if (nodeOk) {
         try {
-            var o = {};
-            FIELDS.forEach(function (id) { o[id] = getVal(id); });
-            localStorage.setItem(STORE, JSON.stringify(o));
-        } catch (e) { /* sem storage, tudo bem */ }
+            cfgFile = path.join(process.env.APPDATA || os.homedir(), 'AutoLegendas', 'config.json');
+        } catch (eCfg) { cfgFile = null; }
+    }
+    function collect() {
+        var o = {};
+        FIELDS.forEach(function (id) { o[id] = getVal(id); });
+        o._open = openState;
+        return o;
+    }
+    function writeNow() {
+        saveTimer = null;
+        var o = collect();
+        var txt = JSON.stringify(o);
+        try { localStorage.setItem(STORE, txt); } catch (e) { /* sem storage, tudo bem */ }
+        if (cfgFile) {
+            try {
+                fs.mkdirSync(path.dirname(cfgFile), { recursive: true });
+                fs.writeFileSync(cfgFile, txt, 'utf8');
+            } catch (e2) { /* sem permissao: fica so o localStorage */ }
+        }
+    }
+    function save() {
+        if (saveTimer) { clearTimeout(saveTimer); }
+        saveTimer = setTimeout(writeNow, 120);
+    }
+    function saveNow() {
+        if (saveTimer) { clearTimeout(saveTimer); }
+        writeNow();
+    }
+    window.addEventListener('beforeunload', saveNow);
+    window.addEventListener('pagehide', saveNow);
+    function readSaved() {
+        var o = null;
+        if (cfgFile) {
+            try { o = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch (e) { o = null; }
+        }
+        if (!o) {
+            try { o = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e2) { o = null; }
+        }
+        return o;
     }
     function load() {
-        var o = null;
-        try { o = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { o = null; }
+        var o = readSaved();
         if (!o) {
             // aproveita o estilo da versao anterior, mas usa os novos padroes de frases
             try {
@@ -116,6 +156,7 @@
             } catch (e2) { o = null; }
         }
         if (!o) { return; }
+        if (o._open && typeof o._open === 'object') { openState = o._open; }
         FIELDS.forEach(function (id) { if (o[id] !== undefined && $(id)) { setVal(id, o[id]); } });
     }
 
@@ -540,14 +581,19 @@
             el.addEventListener('change', onChange);
         });
         // secoes recolhiveis lembram se estavam abertas
-        var st = {};
-        try { st = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); } catch (e) { st = {}; }
+        var st = openState;
+        try {
+            var ls = JSON.parse(localStorage.getItem(OPEN_KEY) || '{}');
+            Object.keys(ls).forEach(function (k) { if (st[k] === undefined) { st[k] = ls[k]; } });
+        } catch (e) { /* ok */ }
         qsa('details.card[data-key]').forEach(function (d) {
             var k = d.getAttribute('data-key');
             if (st[k] !== undefined) { d.open = !!st[k]; }
             d.addEventListener('toggle', function () {
                 st[k] = d.open;
+                openState = st;
                 try { localStorage.setItem(OPEN_KEY, JSON.stringify(st)); } catch (e) { /* ok */ }
+                save();
                 setTimeout(updatePreview, 0);
             });
         });
@@ -561,16 +607,6 @@
         syncNumbers();
         onChange();
     }
-    // na primeira vez que a v2.2 abre, ja aplica o visual (so uma vez; depois vale o que voce escolher)
-    function migrateLook() {
-        try {
-            if (!localStorage.getItem('autolegendas.look18')) {
-                applyLook();
-                localStorage.setItem('autolegendas.look18', '1');
-            }
-        } catch (e) { /* sem storage: ficam os padroes da tela */ }
-    }
-
     // ---------- opcoes de estilo enviadas ao After Effects ----------
     function buildOpts() {
         return {
@@ -596,7 +632,7 @@
             blockColor: hexToRgb(getVal('blockColor')),
             blockChance: clampInt(num('blockChance', 60), 0, 100),
             blockDist: clampInt(parseInt(getVal('blockDist'), 10) || 0, 0, 3),
-            blockMs: clampInt(num('blockMs', 120), 20, 1000),
+            blockFrames: clampInt(num('blockFrames', 2), 1, 60),
             adj: getVal('adj'),
             adjOrient: parseInt(getVal('adjOrient'), 10) === 1 ? 1 : 0,
             adjSide: clampInt(parseInt(getVal('adjSide'), 10) || 0, 0, 2),
@@ -612,7 +648,7 @@
             setStatus('O Node.js está desativado neste painel. Reinstale a extensão com o manifest original.', 'err');
             return;
         }
-        save();
+        saveNow();
         if (resolveFont(getVal('font')) === null) {
             setStatus('Escolha a fonte na lista: clique numa das opções que aparecem abaixo do campo Fonte (ex.: "' +
                 String(getVal('font')).trim() + ' Bold").', 'err');
@@ -752,7 +788,6 @@
     load();
     initControls();
     initFontPicker();
-    migrateLook();
     syncNumbers();
     syncUi();
     $('btnGenerate').addEventListener('click', generate);

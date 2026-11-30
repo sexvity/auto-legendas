@@ -184,7 +184,7 @@
 <div id="app">
 
   <header class="top">
-    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.2</span></div>
+    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.3</span></div>
     <button id="btnGenerate" class="primary"><span class="spinner"></span><span id="btnLabel">Gerar legendas</span></button>
     <div class="progress"><i></i></div>
     <div id="status" class="status">Selecione na timeline a camada com a fala (vídeo, áudio ou pre-comp) e clique em Gerar.</div>
@@ -303,9 +303,9 @@
               <option value="2">Mais no meio</option>
               <option value="3">Mais no final</option>
             </select></div>
-          <div class="f only-block"><label for="blockMs">Duração do bloco (ms)</label>
-            <div class="rangebox"><input type="range" id="blockMs" min="40" max="400" step="10" value="120">
-              <input type="number" data-for="blockMs"></div></div>
+          <div class="f only-block"><label for="blockFrames">Duração do bloco (frames)</label>
+            <div class="rangebox"><input type="range" id="blockFrames" min="1" max="12" step="1" value="2">
+              <input type="number" data-for="blockFrames"></div></div>
           <div class="f stack only-block"><span class="hint">O bloco cobre o texto no tamanho exato e some; aí o texto entra.
             Com chance 100% e "Igual no vídeo todo" aparece em todas.</span></div>
           <div class="f"><label for="adj">Adjustment layer (Posterize Time)</label>
