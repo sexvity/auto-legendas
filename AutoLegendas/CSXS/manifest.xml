@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.autolegendas.panel" ExtensionBundleVersion="2.5.0" ExtensionBundleName="Auto Legendas"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.autolegendas.panel" ExtensionBundleVersion="2.6.0" ExtensionBundleName="Auto Legendas"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 
   <ExtensionList>
-    <Extension Id="com.autolegendas.panel" Version="2.5.0" />
+    <Extension Id="com.autolegendas.panel" Version="2.6.0" />
   </ExtensionList>
 
   <ExecutionEnvironment>

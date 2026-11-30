@@ -190,13 +190,21 @@
   .help-chev { grid-column: 1 / -1; height: 14px; margin: 0 auto; }
   .help-chev::before { top: 2px; width: 5px; height: 5px; }
   .help-chev.open::before { top: 5px; }
+
+  button.secondary { height: auto; min-height: 34px; padding: 6px 14px; line-height: 1.25; }
+  button.secondary.active { background: var(--accent); color: #fff; }
+  textarea { width: 100%; min-height: 130px; resize: vertical; padding: 10px 12px; background: var(--field); color: var(--fg);
+    border: 1px solid transparent; border-radius: var(--rf); font: inherit; line-height: 1.4; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .only-lyrics { display: none; }
+  body[data-lyrics="on"] .only-lyrics { display: grid; }
 </style>
 </head>
 <body data-mode="phrase">
 <div id="app">
 
   <header class="top">
-    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.5</span></div>
+    <div class="brand"><span class="logo">A</span><b>Auto Legendas</b><span class="ver">v2.6</span></div>
     <button id="btnGenerate" class="primary"><span class="spinner"></span><span id="btnLabel">Gerar legendas</span></button>
     <div class="progress"><i></i></div>
     <button id="btnStatus" class="chev" type="button" title="Mostrar/ocultar mensagens" aria-label="Mostrar ou ocultar mensagens"><span class="dot"></span></button>
@@ -252,7 +260,7 @@
       <details class="card" data-key="style" open>
         <summary><span class="tag">Estilo</span></summary>
         <div class="body">
-          <button id="btnLook" class="secondary" title="Texto branco, contorno preto grosso e sombra (visual da referência)">Aplicar visual: contorno grosso + sombra</button>
+          <button id="btnLook" class="secondary" title="Texto branco, contorno preto grosso e sombra (visual da referência)">Aplicar visual padrão</button>
           <div class="f stack"><label for="font">Fonte</label>
             <div>
               <div class="picker">
@@ -377,6 +385,12 @@
               <option value="es">Español</option>
               <option value="it">Italiano</option>
             </select></div>
+          <div class="f"><label for="lyricsOn">Legendar música (usar a letra)</label>
+            <div class="row2"><label class="sw"><input type="checkbox" id="lyricsOn"><span class="track"></span></label></div></div>
+          <div class="f stack only-lyrics"><textarea id="lyrics" rows="8" spellcheck="false" placeholder="Cole aqui a letra da música (pode ser a letra inteira, com várias estrofes)..."></textarea></div>
+          <div class="f stack only-lyrics"><span class="hint">O Whisper escuta o trecho selecionado, o painel acha sozinho em que parte da letra ele está
+            e escreve o texto EXATO da letra (cada linha da letra vira uma frase). Linhas como [Refrão] são ignoradas.
+            Use a letra no mesmo idioma que quer na legenda; a tradução fica desligada nesse modo.</span></div>
           <div class="f stack"><span class="hint">Tradução offline (sem API). Na 1ª vez de cada idioma baixa um pacote pequeno
             e precisa de internet. Clique em "Instalar dependências" antes.</span></div>
           <div class="f"><label for="device">Processador</label>

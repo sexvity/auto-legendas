@@ -31,6 +31,16 @@ USAR
 - Nao usa API nem internet (so para baixar o modelo na 1a vez).
 - Com musica alta: desmarque "Filtrar silencio" e use o modelo medium.
 
+NOVIDADES v2.6
+- LETRA DA MUSICA (Transcricao > "Legendar musica"): marque, cole a letra (pode ser a letra
+  inteira, com varias estrofes e muito texto) e gere. O Whisper escuta o trecho selecionado, o
+  painel descobre sozinho em que parte da letra ele esta e escreve o texto EXATO da letra, com
+  o tempo da fala. Cada linha da letra vira uma frase. Linhas como [Refrao] sao ignoradas.
+  A letra tem que estar no idioma que voce quer na legenda (a traducao fica desligada nesse modo).
+  O filtro de silencio e desligado automaticamente nesse modo.
+- O botao "Aplicar visual padrao" agora mostra "Visual padrao ativo" quando o estilo atual ja
+  e esse, e volta ao normal se voce mudar alguma opcao.
+
 NOVIDADES v2.5
 - As cores seguem o tema do After Effects (cinza), sem destacar demais.
 - A mensagem de status (a caixa verde/vermelha) fica escondida: clique na setinha logo abaixo
@@ -67,8 +77,8 @@ NOVIDADES v2.0
   Precisa clicar em "Instalar dependencias" (instala o argostranslate) e de internet
   so na 1a vez de cada idioma (baixa um pacote pequeno de traducao).
 
-ATUALIZAR (v2.5)
-Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.5" no fim do painel.
+ATUALIZAR (v2.6)
+Feche o After Effects, rode instalar.bat e procure "Auto Legendas v2.6" no fim do painel.
 Se voce ja tinha instalado: rode instalar.bat de novo (ele sobrescreve), feche e abra o After Effects.
 Se aparecer erro do "av": clique em "Instalar dependencias" no painel.
 Se o Python 3.15 der erro na instalacao, use o Python 3.12 e escreva "py -3.12" no campo Python.

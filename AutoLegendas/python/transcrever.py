@@ -19,6 +19,8 @@ Agrupamento (modo "phrase", o padrao): cada FRASE fica inteira em uma legenda.
 Modo "chunks": blocos de poucas palavras (--max-words), sempre dentro de uma frase.
 """
 import argparse
+import difflib
+import unicodedata
 import io
 import math
 import os
@@ -344,6 +346,125 @@ def translate_groups(groups, tr, src, dst):
     return out
 
 
+
+# ---------------------------------------------------------------- letra da musica
+def _norm(w):
+    t = unicodedata.normalize('NFKD', w.lower())
+    t = ''.join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r'[\W_]+', '', t)
+
+
+_SIM = {}
+
+
+def _sim(a, b):
+    """Nota de parecido entre duas palavras ja normalizadas."""
+    if a == b:
+        return 2.0 if len(a) > 2 else 1.5
+    if not a or not b:
+        return -1.0
+    key = (a, b)
+    v = _SIM.get(key)
+    if v is None:
+        if a[0] != b[0] and abs(len(a) - len(b)) > 2:
+            v = -1.0
+        else:
+            r = difflib.SequenceMatcher(None, a, b).ratio()
+            v = 1.2 if r >= 0.8 else (0.3 if r >= 0.6 else -1.0)
+        _SIM[key] = v
+    return v
+
+
+def parse_lyrics(text):
+    """Linhas da letra -> lista de palavras {'word','norm','line'} (marcas como [Refrao] sao ignoradas)."""
+    toks, line_no = [], 0
+    for raw in text.replace('\r', '').split('\n'):
+        line = raw.strip()
+        if not line or re.match(r'^[\[(].*[\])]$', line):
+            continue
+        n0 = len(toks)
+        for w in line.split():
+            toks.append({'word': w, 'norm': _norm(w), 'line': line_no})
+        if len(toks) > n0:
+            line_no += 1
+    return [t for t in toks if t['norm']]
+
+
+def align_lyrics(words, lyr, g_w=0.8, g_l=0.35):
+    """Acha em qual parte da letra esta o trecho transcrito (alinhamento local na letra) e devolve
+    as palavras CERTAS da letra com o tempo da fala. Devolve (palavras, acertos) ou (None, 0)."""
+    n, m = len(words), len(lyr)
+    if n < 2 or m < 2:
+        return None, 0
+    wn = [_norm(w['word']) for w in words]
+    ln = [t['norm'] for t in lyr]
+    prev = [0.0] * (m + 1)
+    ptr = []
+    for i in range(1, n + 1):
+        cur = [-g_w * i] + [0.0] * m
+        prow = bytearray(m + 1)
+        prow[0] = 1
+        a = wn[i - 1]
+        for j in range(1, m + 1):
+            best = prev[j - 1] + _sim(a, ln[j - 1])
+            mv = 0
+            up = prev[j] - g_w
+            if up > best:
+                best, mv = up, 1
+            left = cur[j - 1] - g_l
+            if left > best:
+                best, mv = left, 2
+            cur[j] = best
+            prow[j] = mv
+        ptr.append(prow)
+        prev = cur
+    j = max(range(m + 1), key=lambda k: (prev[k], -k))
+    i = n
+    pairs = {}
+    while i > 0 and j >= 0:
+        mv = ptr[i - 1][j] if j > 0 else 1
+        if mv == 0:
+            pairs[j - 1] = i - 1
+            i -= 1
+            j -= 1
+        elif mv == 1:
+            i -= 1
+        else:
+            j -= 1
+    if not pairs:
+        return None, 0
+    good = sum(1 for lj, wi in pairs.items() if _sim(wn[wi], ln[lj]) > 0)
+    j0, j1 = min(pairs), max(pairs)
+    out = []
+    k = j0
+    while k <= j1:
+        if k in pairs:
+            w = words[pairs[k]]
+            out.append([k, w['start'], w['end']])
+            k += 1
+            continue
+        k2 = k
+        while k2 <= j1 and k2 not in pairs:
+            k2 += 1
+        t_a = out[-1][2]
+        t_b = words[pairs[k2]]['start'] if k2 in pairs else t_a + 0.3
+        t_b = max(t_b, t_a + 0.08 * (k2 - k))
+        wts = [len(lyr[q]['norm']) + 1 for q in range(k, k2)]
+        tot = float(sum(wts))
+        acc = 0.0
+        for q, wt in zip(range(k, k2), wts):
+            out.append([q, t_a + (t_b - t_a) * acc / tot, t_a + (t_b - t_a) * (acc + wt) / tot])
+            acc += wt
+        k = k2
+    res, last = [], 0.0
+    for q, st, en in out:
+        st = max(st, last)
+        en = max(en, st + 0.05)
+        res.append({'word': lyr[q]['word'], 'start': st, 'end': en, 'seg': lyr[q]['line'], 'syn': True})
+        last = st
+    return res, good
+
+
 def patch_av():
     """av 19+ removeu metadata_errors/metadata_encoding de av.open, mas o faster-whisper
     ainda os envia. Se o av recusar esses argumentos, repete a chamada sem eles."""
@@ -406,6 +527,7 @@ def main():
     ap.add_argument('--vad', action='store_true')
     ap.add_argument('--punct', type=int, default=0)
     ap.add_argument('--device', default='cpu', choices=['cpu', 'auto'])
+    ap.add_argument('--lyrics-file', default='', help='arquivo de texto (UTF-8) com a letra da musica')
     ap.add_argument('--target', default='', help='idioma da legenda (pt, en, es, it); vazio = sem traducao')
     args = ap.parse_args()
 
@@ -425,7 +547,22 @@ def main():
     patch_av()
     add_nvidia_dlls()
 
+    lyrics = []
+    if args.lyrics_file:
+        try:
+            with io.open(args.lyrics_file, encoding='utf-8-sig') as fh:
+                lyrics = parse_lyrics(fh.read())
+        except Exception as e:
+            print('ERRO: nao consegui ler o arquivo da letra (%s).' % e)
+            sys.exit(2)
+        if len(lyrics) < 2:
+            print('ERRO: a letra esta vazia ou curta demais.')
+            sys.exit(2)
+        print('Letra carregada: %d palavras em %d linhas.' % (len(lyrics), lyrics[-1]['line'] + 1))
+        args.vad = False   # o filtro de silencio corta voz cantada
     target = args.target if args.target in LANG_OK else ''
+    if lyrics:
+        target = ''   # a letra ja esta no idioma que voce quer
     whisper_translates = False
     if target:
         try:
@@ -452,6 +589,17 @@ def main():
         kwargs['language'] = args.lang
     if whisper_translates:
         kwargs['task'] = 'translate'
+    if lyrics:
+        # ajuda o Whisper a acertar: palavras da letra como dica
+        hint = ' '.join(dict.fromkeys(t['word'].strip('.,;:!?"()') for t in lyrics))[:400]
+        try:
+            import inspect
+            if 'hotwords' in inspect.signature(WhisperModel.transcribe).parameters:
+                kwargs['hotwords'] = hint
+            else:
+                kwargs['initial_prompt'] = hint[:200]
+        except Exception:
+            pass
 
     ranged = args.end > args.start
     if args.vad:
@@ -509,13 +657,26 @@ def main():
     span_a = args.start if ranged else 0.0
     print('Fala encontrada de %.1fs ate %.1fs no arquivo (trecho analisado: %.1fs ate %s).'
           % (first, last, span_a, ('%.1fs' % args.end) if ranged else 'o fim'))
-    if first - span_a > 8.0:
+    if first - span_a > 8.0 and not lyrics:
         print('Aviso: a primeira fala so aparece %.0fs depois do inicio do trecho.' % (first - span_a))
         print('       Se tem fala antes disso: desmarque "Filtrar silencio", escolha o idioma')
         print('       em vez de "auto" e use o modelo medium. Se o audio escolhido nao era o certo,')
         print('       selecione na timeline a camada exata da fala.')
+    used_lyrics = False
+    if lyrics:
+        aligned, good = align_lyrics(words, lyrics)
+        if aligned and good >= max(2, 0.25 * len(words)):
+            print('Letra: %d de %d palavras reconhecidas batem com a letra; usando o texto da letra '
+                  '(linhas %d a %d).' % (good, len(words), aligned[0]['seg'] + 1, aligned[-1]['seg'] + 1))
+            words = aligned
+            used_lyrics = True
+        else:
+            print('Aviso: nao achei esse trecho na letra (so %d de %d palavras batem).' % (good, len(words)))
+            print('       Confira se a letra e da musica certa e do mesmo idioma. Mantive o texto do Whisper.')
     src_lang = args.lang if args.lang != 'auto' else getattr(info, 'language', None)
-    if target and not whisper_translates and src_lang and src_lang != target:
+    if used_lyrics:
+        pass   # a letra ja e o texto final
+    elif target and not whisper_translates and src_lang and src_lang != target:
         print('Traduzindo %s -> %s ...' % (src_lang, target))
         tr = prepare_translation(src_lang, target)
         words = translate_groups(phrase_groups(words, args.pause, args.comma_pause, args.cap_pause),

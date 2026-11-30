@@ -21,7 +21,7 @@
         'pause', 'punct', 'font', 'size', 'color', 'upper', 'stroke', 'strokeColor', 'strokeW',
         'shadow', 'shadowColor', 'shadowOp', 'shadowDist', 'shadowSoft', 'shadowAngle', 'box', 'boxColor',
         'boxOpacity', 'posY', 'anim', 'target', 'block', 'blockColor', 'blockChance', 'blockDist', 'blockFrames',
-        'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance', 'adjMosaic', 'adjPx'];
+        'adj', 'adjOrient', 'adjSide', 'adjFps', 'adjChance', 'adjMosaic', 'adjPx', 'lyricsOn', 'lyrics'];
     var busy = false;
     var busyPrefix = '';
     var statusKind = '';
@@ -536,6 +536,8 @@
         document.body.setAttribute('data-box', getVal('box') ? 'on' : 'off');
         document.body.setAttribute('data-block', getVal('block') ? 'on' : 'off');
         document.body.setAttribute('data-adj', getVal('adj') ? 'on' : 'off');
+        document.body.setAttribute('data-lyrics', getVal('lyricsOn') ? 'on' : 'off');
+        updateLookBtn();
         $('lblChars').textContent = chunks ? 'Caracteres por bloco' : 'Caracteres por linha';
         var lines = parseInt(getVal('maxLines'), 10) || 2;
         $('modeNote').textContent = chunks
@@ -638,9 +640,22 @@
     }
 
     // ---------- visual da referencia: texto branco, contorno preto grosso e drop shadow ----------
+    var LOOK = { stroke: true, strokeColor: '#000000', strokeW: 20, shadow: true, shadowColor: '#000000',
+        shadowOp: 100, shadowDist: 12, shadowSoft: 0, shadowAngle: 135, box: false, color: '#ffffff' };
+    function lookActive() {
+        return Object.keys(LOOK).every(function (k) {
+            return String(getVal(k)).toLowerCase() === String(LOOK[k]).toLowerCase();
+        });
+    }
+    function updateLookBtn() {
+        var b = $('btnLook');
+        if (!b) { return; }
+        var on = lookActive();
+        b.className = 'secondary' + (on ? ' active' : '');
+        b.textContent = on ? '✓ Visual padrão ativo' : 'Aplicar visual padrão';
+    }
     function applyLook() {
-        var v = { stroke: true, strokeColor: '#000000', strokeW: 20, shadow: true, shadowColor: '#000000',
-            shadowOp: 100, shadowDist: 12, shadowSoft: 0, shadowAngle: 135, box: false, color: '#ffffff' };
+        var v = LOOK;
         Object.keys(v).forEach(function (k) { setVal(k, v[k]); });
         syncNumbers();
         onChange();
@@ -719,6 +734,15 @@
             if (!fs.existsSync(script)) {
                 throw new Error('Não achei python/transcrever.py dentro da pasta da extensão.');
             }
+            var lyricsPath = '';
+            if (getVal('lyricsOn')) {
+                var lt = String(getVal('lyrics') || '');
+                if (!lt.replace(/\s+/g, '')) {
+                    throw new Error('Cole a letra da música na caixa (ou desligue "Legendar música").');
+                }
+                lyricsPath = path.join(os.tmpdir(), 'autolegendas_letra_' + Date.now() + '.txt');
+                fs.writeFileSync(lyricsPath, lt, 'utf8');
+            }
             var args = ['-u', script,
                 '--file', info[1],
                 '--out', tsv,
@@ -735,6 +759,7 @@
                 '--device', getVal('device') === 'auto' ? 'auto' : 'cpu',
                 '--target', String(getVal('target') || '')];
             if (getVal('vad')) { args.push('--vad'); }
+            if (lyricsPath) { args.push('--lyrics-file', lyricsPath); }
             setStatus('Transcrevendo... o After Effects continua livre para usar.', 'work');
             return runPython(args, appendLog);
         }).then(function (res) {

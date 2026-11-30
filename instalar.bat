@@ -50,7 +50,7 @@ findstr /c:"class=\"ver\"" "%D2%\index.html"
 echo.
 echo Pronto! Abra o After Effects.
 echo Menu Window ^> Extensions ^> Auto Legendas
-echo No topo do painel deve aparecer a versao (v2.5) e o visual novo.
+echo No topo do painel deve aparecer a versao (v2.6) e o visual novo.
 echo.
 pause
 exit /b 0
