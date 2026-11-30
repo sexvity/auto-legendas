@@ -74,7 +74,6 @@
     }
     function rgbCss(c) { return 'rgb(' + c.join(',') + ')'; }
     function applyTheme() {
-        return; // paleta fixa (definida no CSS)
         var env = null;
         try { env = cs.getHostEnvironment(); } catch (e) { env = null; }
         var c = env && env.appSkinInfo && env.appSkinInfo.panelBackgroundColor &&
@@ -90,6 +89,7 @@
         st.setProperty('--line', rgbCss(mix(bg, fg, 0.17)));
         st.setProperty('--thumb', rgbCss(mix(bg, fg, 0.28)));
         st.setProperty('--muted', rgbCss(mix(bg, fg, 0.58)));
+        st.setProperty('--slate', rgbCss(mix(bg, fg, 0.17)));
     }
 
     // ---------- configuracoes salvas ----------
@@ -166,7 +166,13 @@
         el.textContent = msg;
         statusKind = kind || '';
         el.className = 'status' + (kind ? ' ' + kind : '');
+        el.hidden = !statusOpen;
+        var bt = $('btnStatus');
+        if (bt) {
+            if (!statusOpen && kind) { bt.setAttribute('data-kind', kind); } else { bt.removeAttribute('data-kind'); }
+        }
     }
+    var statusOpen = false;
     var logText = '';
     function resetLog() {
         logText = '';
@@ -599,6 +605,38 @@
         });
     }
 
+    // ---------- mensagens e explicacoes escondidas atras de setinhas ----------
+    function initChevrons() {
+        statusOpen = !!openState.status;
+        var st = $('status'), bs = $('btnStatus');
+        st.hidden = !statusOpen;
+        bs.className = 'chev' + (statusOpen ? ' open' : '');
+        bs.addEventListener('click', function () {
+            statusOpen = !statusOpen;
+            st.hidden = !statusOpen;
+            bs.className = 'chev' + (statusOpen ? ' open' : '');
+            bs.removeAttribute('data-kind');
+            openState.status = statusOpen;
+            save();
+        });
+        qsa('.hint, .note').forEach(function (h) {
+            if (h.closest && h.closest('#status')) { return; }
+            if (/row2/.test(h.parentNode.className)) { return; }
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'chev help-chev';
+            b.title = 'Mostrar/ocultar explicação';
+            b.setAttribute('aria-label', 'Mostrar ou ocultar explicação');
+            h.hidden = true;
+            h.parentNode.insertBefore(b, h);
+            b.addEventListener('click', function () {
+                h.hidden = !h.hidden;
+                b.className = 'chev help-chev' + (h.hidden ? '' : ' open');
+                setTimeout(updatePreview, 0);
+            });
+        });
+    }
+
     // ---------- visual da referencia: texto branco, contorno preto grosso e drop shadow ----------
     function applyLook() {
         var v = { stroke: true, strokeColor: '#000000', strokeW: 20, shadow: true, shadowColor: '#000000',
@@ -789,6 +827,7 @@
     try { cs.addEventListener(ThemeColorChangedEvent, applyTheme); } catch (e) { /* sem tema dinamico */ }
     load();
     initControls();
+    initChevrons();
     initFontPicker();
     syncNumbers();
     syncUi();
